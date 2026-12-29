@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>آینه‌های نور | پازل نور</title>
+  <style>
+    :root {
+      --ink:#172038;
+      --paper:#f7f4ec;
+      --orange:#ff8a38;
+      --cyan:#5ad9e6;
+      --violet:#6c63ff;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      min-height:100vh;
+      font-family:"Segoe UI",Tahoma,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%,rgba(90,217,230,.26),transparent 24rem),
+        radial-gradient(circle at 90% 80%,rgba(255,138,56,.22),transparent 24rem),
+        var(--paper);
+      display:grid;
+      place-items:center;
+      overflow-x:hidden;
+    }
+    .shell {
+      width:min(1120px,calc(100vw - 28px));
+      min-height:min(760px,calc(100vh - 28px));
+      border:2px solid var(--ink);
+      border-radius:24px;
+      background:rgba(255,255,255,.78);
+      box-shadow:12px 12px 0 var(--ink);
+      display:grid;
+      grid-template-columns:300px 1fr;
+      overflow:hidden;
+    }
+    aside {
+      border-left:2px solid var(--ink);
+      padding:28px 24px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+    .eyebrow { letter-spacing:.12em;font-size:12px;font-weight:900;color:#8c6a54; }
+    h1 { margin:4px 0 0;font-size:38px;line-height:1.05; }
+    .level-row { display:flex;gap:8px;margin-top:4px; }
+    .level {
+      width:40px;height:40px;border:2px solid var(--ink);
+      border-radius:12px;background:#fff;font-weight:900;
+      cursor:pointer;transition:.15s;
+    }
+    .level.active { background:var(--orange);transform:translateY(-3px);box-shadow:0 3px 0 var(--ink); }
+    .level.done { background:var(--cyan); }
+    .mission {
+      border:2px solid var(--ink);border-radius:16px;padding:16px;
+      background:#fff;font-size:15px;line-height:1.7;
+    }
+    .stats { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto; }
+    .stat { border:2px solid var(--ink);border-radius:14px;padding:10px;text-align:center;background:#fff; }
+    .stat b { display:block;font-size:24px; }
+    main { position:relative;display:grid;place-items:center;padding:28px;min-width:0; }
+    .board-wrap { position:relative;width:min(620px,70vh,70vw);aspect-ratio:1; }
+    #board {
+      width:100%;height:100%;position:relative;
+      border:2px solid var(--ink);border-radius:18px;
+      background:
+        linear-gradient(rgba(23,32,56,.08) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(23,32,56,.08) 1px,transparent 1px),#fff;
+      background-size:20% 20%;
+      display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);
+      direction:ltr;box-shadow:8px 8px 0 rgba(23,32,56,.12);
+    }
+    .cell {
+      position:relative;border:0;border-right:1px solid rgba(23,32,56,.08);
+      border-bottom:1px solid rgba(23,32,56,.08);background:transparent;
+      cursor:pointer;padding:0;direction:ltr;
+    }
+    .cell:hover { background:rgba(90,217,230,.12); }
+    .mirror {
+      position:absolute;inset:22%;border-radius:50%;
+      background:linear-gradient(135deg,#bdf7ff 0 48%,#fff 49% 53%,#5ad9e6 54%);
+      border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(23,32,56,.18);
+      transition:transform .18s cubic-bezier(.2,.8,.2,1);
+    }
+    .mirror::after {
+      content:"";position:absolute;width:72%;height:4px;
+      background:var(--ink);left:14%;top:calc(50% - 2px);
+      transform:rotate(45deg);border-radius:4px;
+    }
+    .emitter,.target {
+      position:absolute;inset:19%;border:3px solid var(--ink);border-radius:16px;
+      display:grid;place-items:center;font-size:24px;font-weight:900;z-index:2;
+    }
+    .emitter { background:var(--orange); }
+    .target { background:var(--violet);color:#fff;animation:pulse 1.2s infinite alternate; }
+    @keyframes pulse { to { box-shadow:0 0 0 12px rgba(108,99,255,.14); } }
+    .block {
+      position:absolute;inset:25%;border:3px solid var(--ink);border-radius:8px;
+      background:repeating-linear-gradient(45deg,#172038 0 5px,#d9d9d2 5px 10px);
+    }
+    .beam {
+      position:absolute;height:5px;border-radius:99px;background:var(--orange);
+      box-shadow:0 0 8px #ff9e55,0 0 18px rgba(255,138,56,.7);
+      transform-origin:left center;z-index:1;pointer-events:none;
+      animation:glow .45s ease-out;
+    }
+    @keyframes glow { from { opacity:.2 } to { opacity:1 } }
+    .win {
+      position:absolute;inset:0;border-radius:18px;background:rgba(247,244,236,.94);
+      display:grid;place-items:center;text-align:center;
+      z-index:10;opacity:0;pointer-events:none;transition:.25s;
+    }
+    .win.show { opacity:1;pointer-events:auto; }
+    .win-card { transform:translateY(12px);transition:.25s; }
+    .win.show .win-card { transform:none; }
+    .win h2 { font-size:46px;margin:0 0 8px; }
+    .next {
+      border:2px solid var(--ink);border-radius:14px;background:var(--cyan);
+      padding:12px 22px;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink);
+    }
+    .hint { color:#667088;font-size:13px;line-height:1.5; }
+    @media(max-width:780px) {
+      body { align-items:start;overflow:auto; }
+      .shell { grid-template-columns:1fr;box-shadow:6px 6px 0 var(--ink);margin:12px 0; }
+      aside { border-left:0;border-bottom:2px solid var(--ink);padding:16px; }
+      h1 { font-size:28px; }.mission { display:none; }.stats { position:absolute;bottom:20px;left:20px;margin:0;width:180px; }
+      main { padding:16px 16px 68px; }.board-wrap { width:min(92vw,62vh); }.hint { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div><div class="eyebrow">پازل فضایی — فصل ۰۱</div><h1>آینه‌های نور</h1></div>
+      <div class="level-row" id="levels"></div>
+      <div class="mission" id="mission"></div>
+      <div class="hint">برای چرخاندن آینه‌ها روی هر خانه کلیک کن</div>
+      <div class="stats">
+        <div class="stat"><b id="moves">0</b>حرکت</div>
+        <div class="stat"><b id="score">100</b>امتیاز</div>
+      </div>
+    </aside>
+    <main>
+      <div class="board-wrap">
+        <div id="board"></div>
+        <div class="win" id="win">
+          <div class="win-card">
+            <div style="font-size:64px">✦</div>
+            <h2>نور رسید!</h2>
+            <p id="winText"></p>
+            <button class="next" id="next">مرحله بعدی</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const levels = [
+      { title:"سوزن‌سوزن", mission:"نور را از لیزر نارنجی به کریستال بنفش هدایت کن.",
+        emitter:[0,0],target:[4,4],mirrors:[[0,2,45],[2,2,45],[2,4,45]],blocks:[[1,1],[3,1],[3,3]] },
+      { title:"گام‌به‌گام", mission:"از روبه‌رو عبور کن، سپس با آینه‌ها مسیر را دو بار بچرخان.",
+        emitter:[0,0],target:[4,4],mirrors:[[0,2,45],[2,2,45],[2,4,45],[4,2,45]],blocks:[[1,1],[1,2],[3,1],[3,3]] },
+      { title:"اتاق بازتاب", mission:"سه بازتاب دقیق را بساز و بدون برخورد به دیوارها نور را برسان.",
+        emitter:[0,4],target:[4,0],mirrors:[[0,2,135],[2,2,135],[2,0,135],[4,2,45]],blocks:[[1,1],[1,3],[3,1],[3,3],[4,4]] }
+    ];
+    let levelIndex=0,moves=0,wonLevels=new Set();
+    const board=document.getElementById('board');
+    const win=document.getElementById('win');
+    function key([r,c]) { return r+","+c; }
+    function initLevels() {
+      document.getElementById('levels').innerHTML=levels.map((_,i)=>
+        `<button class="level ${i===levelIndex?'active':''}" data-i="${i}">${i+1}</button>`).join('');
+      document.querySelectorAll('.level').forEach(b=>b.onclick=()=>loadLevel(+b.dataset.i));
+    }
+    function loadLevel(i) {
+      levelIndex=i;moves=0;win.classList.remove('show');
+      document.getElementById('moves').textContent=0;
+      document.getElementById('score').textContent=100;
+      document.getElementById('mission').innerHTML=`<b>مأموریت ${i+1}: ${levels[i].title}</b><br>${levels[i].mission}`;
+      initLevels();
+      const level=levels[i];
+      board.innerHTML='';
+      for(let r=0;r<5;r++) for(let c=0;c<5;c++) {
+        const cell=document.createElement('button');
+        cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;
+        const pos=[r,c];
+        if(key(pos)==key(level.emitter)) cell.innerHTML='<div class="emitter">✦</div>';
+        else if(key(pos)==key(level.target)) cell.innerHTML='<div class="target">◎</div>';
+        else if(level.blocks.some(p=>key(p)==key(pos))) cell.innerHTML='<div class="block"></div>';
+        else {
+          const mirror=level.mirrors.find(p=>p[0]==r&&p[1]==c);
+          if(mirror) {
+            cell.innerHTML=`<div class="mirror" style="transform:rotate(${mirror[2]}deg)"></div>`;
+            cell.onclick=()=>{
+              moves++;
+              const el=cell.querySelector('.mirror');
+              mirror[2]=(mirror[2]+45)%180;
+              el.style.transform=`rotate(${mirror[2]}deg)`;
+              document.getElementById('moves').textContent=moves;
+              document.getElementById('score').textContent=Math.max(10,100-moves*4);
+              trace();
+            };
+          }
+        }
+        board.appendChild(cell);
+      }
+      trace();
+    }
+    function reflect(dr,dc,angle) {
+      if(angle===45) {
+        if(dr===0&&dc===1) return [1,0];
+        if(dr===0&&dc===-1) return [-1,0];
+        if(dr===1&&dc===0) return [0,1];
+        return [0,-1];
+      }
+      if(dr===0&&dc===1) return [-1,0];
+      if(dr===0&&dc===-1) return [1,0];
+      if(dr===1&&dc===0) return [0,-1];
+      return [0,1];
+    }
+    function trace() {
+      board.querySelectorAll('.beam').forEach(e=>e.remove());
+      const level=levels[levelIndex];
+      let [r,c]=level.emitter;
+      let dr=0,dc=levelIndex===2?-1:1;
+      const visited=new Set();
+      for(let step=0;step<30;step++) {
+        const sr=r,sc=c;
+        r+=dr;c+=dc;
+        if(r<0||r>4||c<0||c>4) break;
+        if(level.blocks.some(p=>p[0]==r&&p[1]==c)) break;
+        const state=r+","+c+","+dr+","+dc;
+        if(visited.has(state)) break; visited.add(state);
+        drawBeam(board.children[sr*5+sc],board.children[r*5+c]);
+        if(r===level.target[0]&&c===level.target[1]) { showWin();break; }
+        const mirror=level.mirrors.find(p=>p[0]==r&&p[1]==c);
+        if(mirror) [dr,dc]=reflect(dr,dc,mirror[2]);
+      }
+    }
+    function drawBeam(from,to) {
+      const boardRect=board.getBoundingClientRect();
+      const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+      const x1=a.left+a.width/2-boardRect.left,y1=a.top+a.height/2-boardRect.top;
+      const x2=b.left+b.width/2-boardRect.left,y2=b.top+b.height/2-boardRect.top;
+      const beam=document.createElement('div');
+      beam.className='beam';
+      const dx=x2-x1,dy=y2-y1;
+      beam.style.left=x1+'px';beam.style.top=(y1-2.5)+'px';
+      beam.style.width=Math.sqrt(dx*dx+dy*dy)+'px';
+      beam.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;
+      board.appendChild(beam);
+    }
+    function showWin() {
+      wonLevels.add(levelIndex);
+      document.querySelectorAll('.level').forEach((b,i)=>b.classList.toggle('done',wonLevels.has(i)));
+      document.getElementById('winText').textContent=`${moves} حرکت — امتیاز ${Math.max(10,100-moves*4)}`;
+      document.getElementById('next').textContent=levelIndex===levels.length-1?'بازی از اول':'مرحله بعدی';
+      setTimeout(()=>win.classList.add('show'),180);
+    }
+    document.getElementById('next').onclick=()=>loadLevel(levelIndex===levels.length-1?0:levelIndex+1);
+    loadLevel(0);
+  </script>
+</body>
+</html>
